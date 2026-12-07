@@ -3,6 +3,7 @@ Then open  http://127.0.0.1:8000/jobs?city=Pune&q=analyst  (interactive docs at 
 from pathlib import Path
 
 from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse
 
 from jobfeed.feed import load, search
 
@@ -12,9 +13,10 @@ JOBS = load(DATA_PATH)  # 325 posts: small enough to load once at startup
 app = FastAPI(title="Fresher job feed")
 
 
-@app.get("/")
-def root():
-    return {"try": "/jobs?city=Pune&q=analyst", "docs": "/docs"}
+@app.get("/", include_in_schema=False)
+def page():
+    """Mobile-first fresher feed page; it calls /jobs, so cleaning logic lives only in Python."""
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/jobs")

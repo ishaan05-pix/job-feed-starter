@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresher Jobs</title>
+<meta name="description" content="Jobs open to freshers (0-1 years), filtered by city and role.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #17191c; --muted: #5d6470; --line: #e3e6ea;
+    --accent: #1d5fd6; --accent-soft: #e8f0fe; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111317; --card: #1a1d22; --text: #eceef1; --muted: #9aa2ad; --line: #2a2e35;
+            --accent: #7aa7ff; --accent-soft: #1d2a44; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg);
+           padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 12px; font-size: 1.25rem; }
+  .filters { display: grid; gap: 8px; }
+  label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  input, select { width: 100%; font: inherit; color: inherit; background: var(--card);
+                  border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-height: 48px; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  main { padding: 12px 16px 32px; max-width: 760px; margin: 0 auto; }
+  #status { color: var(--muted); font-size: .9rem; margin: 4px 0 12px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li a { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+         padding: 14px 16px; color: inherit; text-decoration: none; }
+  li a:hover, li a:focus-visible { border-color: var(--accent); }
+  .title { font-weight: 600; font-size: 1.05rem; margin: 0 0 2px; }
+  .company { color: var(--muted); margin: 0 0 10px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: .82rem; }
+  .chip { background: var(--accent-soft); color: var(--accent); padding: 3px 9px; border-radius: 999px; }
+  .chip.plain { background: transparent; color: var(--muted); padding-left: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding-bottom: 24px; }
+  footer a { color: var(--accent); }
+  @media (min-width: 640px) {
+    header { padding: 20px 24px 14px; }
+    .filters { grid-template-columns: 1fr 200px; max-width: 760px; }
+    header > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fresher jobs</h1>
+  <div class="filters">
+    <label for="q">Search role</label>
+    <input id="q" type="search" placeholder="Search role, e.g. analyst" autocomplete="off" enterkeyhint="search">
+    <label for="city">City</label>
+    <select id="city"><option value="">All cities</option></select>
+  </div>
+</header>
+<main>
+  <p id="status" aria-live="polite">Loading jobs…</p>
+  <ul id="list"></ul>
+</main>
+<footer>Open to 0-1 years experience · newest first · <a href="/docs">API</a></footer>
+
+<script>
+const $q = document.getElementById("q");
+const $city = document.getElementById("city");
+const $list = document.getElementById("list");
+const $status = document.getElementById("status");
+let controller = null, timer = null;
+
+// Restore filters from the URL so a filtered view can be shared as a link.
+const params = new URLSearchParams(location.search);
+$q.value = params.get("q") || "";
+
+function fmtDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function safeUrl(u) {
+  try { const p = new URL(u); return /^https?:$/.test(p.protocol) ? p.href : "#"; } catch { return "#"; }
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;  // textContent, never innerHTML: data can't inject HTML
+  return n;
+}
+
+function render(jobs) {
+  $list.replaceChildren();
+  if (!jobs.length) {
+    $list.append(el("li", "empty", "No fresher jobs match. Try another city or a shorter search."));
+  }
+  for (const j of jobs) {
+    const a = el("a");
+    a.href = safeUrl(j.url); a.target = "_blank"; a.rel = "noopener";
+    const meta = el("div", "meta");
+    meta.append(el("span", "chip", j.city), el("span", "chip", j.experience),
+                el("span", "chip plain", "Posted " + fmtDate(j.posted_on)));
+    a.append(el("p", "title", j.title), el("p", "company", j.company), meta);
+    const li = el("li"); li.append(a); $list.append(li);
+  }
+  $status.textContent = `${jobs.length} job${jobs.length === 1 ? "" : "s"}`;
+}
+
+async function load() {
+  const q = $q.value.trim(), city = $city.value;
+  const qs = new URLSearchParams();
+  if (city) qs.set("city", city);
+  if (q) qs.set("q", q);
+  history.replaceState(null, "", qs.toString() ? "?" + qs : location.pathname);
+
+  if (controller) controller.abort();  // drop the older request if the user is still typing
+  controller = new AbortController();
+  const slow = setTimeout(() => { $status.textContent = "Waking up the server, this can take ~30s…"; }, 2500);
+  try {
+    const res = await fetch("/jobs?" + qs, { signal: controller.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    render(await res.json());
+  } catch (e) {
+    if (e.name !== "AbortError") $status.textContent = "Could not load jobs. Please retry.";
+  } finally { clearTimeout(slow); }
+}
+
+async function init() {
+  // City list comes from the full fresher feed, so it only offers cities that have jobs.
+  try {
+    const all = await (await fetch("/jobs")).json();
+    const cities = [...new Set(all.map(j => j.city))].sort();
+    for (const c of cities) $city.append(new Option(c, c));
+    const wanted = params.get("city");
+    if (wanted && cities.includes(wanted)) $city.value = wanted;
+  } catch { /* the city list is optional; load() reports the error */ }
+  load();
+}
+
+$q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); });
+$city.addEventListener("change", load);
+init();
+</script>
+</body>
+</html>

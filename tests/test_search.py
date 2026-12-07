@@ -33,6 +33,10 @@ def test_search_empty_filters_are_ignored_and_no_match_is_empty():
     assert ids(search(JOBS, city="", role_contains="  ")) == ["3", "4", "1"]
     assert search(JOBS, city="Chennai") == []
 
+def test_home_page_is_served():
+    r = TestClient(app).get("/")
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+
 def test_api_jobs_endpoint():
     client = TestClient(app)
     r = client.get("/jobs", params={"city": "Pune", "q": "analyst"})
