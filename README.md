@@ -3,7 +3,7 @@
 A small Python job feed. `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed,
 served by a FastAPI app with a mobile-first page. See `ISSUE.md` for the task and `NOTES.md` for what changed.
 
-**Live:** _deploy URL goes here_
+**Live:** https://job-feed-starter-3nsv.onrender.com (page) · [API example](https://job-feed-starter-3nsv.onrender.com/jobs?city=Pune&q=analyst) · [API docs](https://job-feed-starter-3nsv.onrender.com/docs). Free tier: first load after idle can take ~30s.
 
 ## Run locally
 ```bash
